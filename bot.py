@@ -76,6 +76,9 @@ async def start_order(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await query.answer()
 
     product_id = query.data.replace("order_", "")
+    # For python-telegram-bot library
+if __name__ == '__main__':
+    application.run_polling()  # <--- THIS IS THE MOST IMPORTANT LINE
     context.user_data['ordering_item'] = PRODUCTS[product_id]['name']
 
     await query.edit_message_text("📝 *Order Process*\n\nPlease type your **Full Name** and **Delivery Address** below:", parse_mode='Markdown')
