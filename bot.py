@@ -1,44 +1,81 @@
+
 import os
 import logging
 from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
 from telegram.ext import Application, CommandHandler, MessageHandler, filters, CallbackQueryHandler, ContextTypes
 
-# --- SECURE CONFIGURATION ---
-# This pulls the token from GitHub Secrets, NOT from this text file.
+# --- CONFIGURATION ---
 TOKEN = os.getenv("BOT_TOKEN")
+# REPLACE THIS with your personal Telegram ID so the bot can message YOU orders
+ADMIN_CHAT_ID = "5926294313" 
 
-# Enable logging
-logging.basicConfig(
-    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s', 
-    level=logging.INFO
-)
+logging.basicConfig(format='%(asctime)s - %(name)s - %(levelname)s - %(message)s', level=logging.INFO)
+
+# --- PRODUCT DATABASE (Simplified) ---
+# In a real app, this would be in a database. For now, it's a Python Dictionary.
+PRODUCTS = {
+    "item_1": {
+        "name": "Elegant Silk Scarf",
+        "price": "$25",
+        "desc": "High-quality silk, perfect for any occasion.",
+        "image": "https://via.placeholder.com/300" # Replace with real image URL
+    },
+    "item_2": {
+        "name": "Summer Floral Dress",
+        "price": "$45",
+        "desc": "Lightweight and breathable cotton dress.",
+        "image": "https://via.placeholder.com/300" # Replace with real image URL
+    }
+}
+
+# --- COMMANDS ---
 
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    keyboard = [[InlineKeyboardButton("Help ℹ️", callback_data='help')]]
+    welcome_text = (
+        "✨ *Welcome to SheScale Reseller Bot* ✨\n\n"
+        "Browse our exclusive collection and order directly through this chat.\n"
+        "Click 'View Catalog' to begin!"
+    )
+    keyboard = [[InlineKeyboardButton("🛍️ View Catalog", callback_data='catalog')]]
     reply_markup = InlineKeyboardMarkup(keyboard)
-    await update.message.reply_text("Bot is Online! Choose an option:", reply_markup=reply_markup)
+    await update.message.reply_text(welcome_text, reply_markup=reply_markup, parse_mode='Markdown')
 
-async def button_click(update: Update, context: ContextTypes.DEFAULT_TYPE):
+async def show_catalog(update: Update, context: ContextTypes.DEFAULT_TYPE):
     query = update.callback_query
     await query.answer()
-    if query.data == 'help':
-        await query.edit_message_text(text="I am running on GitHub Actions!")
 
-async def echo(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    await update.message.reply_text(f"Echo: {update.message.text}")
+    keyboard = []
+    for pid, details in PRODUCTS.items():
+        keyboard.append([InlineKeyboardButton(f"{details['name']} - {details['price']}", callback_data=f"prod_{pid}")])
 
-def main():
-    if not TOKEN:
-        print("ERROR: No BOT_TOKEN found in environment variables!")
-        return
+    reply_markup = InlineKeyboardMarkup(keyboard)
+    await query.edit_message_text("Select a product to see details:", reply_markup=reply_markup)
 
-    application = Application.builder().token(TOKEN).build()
-    application.add_handler(CommandHandler("start", start))
-    application.add_handler(CallbackQueryHandler(button_click))
-    application.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, echo))
+async def product_details(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    query = update.callback_query
+    await query.answer()
 
-    print("Bot is starting...")
-    application.run_polling()
+    product_id = query.data.replace("prod_", "")
+    product = PRODUCTS.get(product_id)
 
-if __name__ == '__main__':
-    main()
+    if product:
+        text = (
+            f"📦 *{product['name']}*\n"
+            f"💰 Price: {product['price']}\n\n"
+            f"{product['desc']}\n\n"
+            f"Click below to place an order."
+        )
+        keyboard = [[InlineKeyboardButton("🛒 Order This Item", callback_data=f"order_{product_id}")]]
+        reply_markup = InlineKeyboardMarkup(keyboard)
+
+        # Using send_photo to make it look professional
+        await query.message.reply_photo(photo=product['image'], caption=text, reply_markup=reply_markup, parse_mode='Markdown')
+
+async def start_order(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    query = update.callback_query
+    await query.answer()
+
+    product_id = query.data.replace("order_", "")
+    context.user_data['ordering_item'] = PRODUCTS[product_id]['name']
+
+    await query.edit_message_text("📝 *Order Process*\n\nPlease type your **Full Name** and **Delivery Address** below:", parse_mode='Markdown')
