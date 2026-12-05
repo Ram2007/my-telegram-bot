@@ -68,32 +68,3 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
     elif query.data == 'back_to_start':
         # Re-show the start menu
-elif query.data == 'back_to_start':
-    keyboard = [
-        [InlineKeyboardButton("🛍 View Products", callback_data='view_products')],
-        [InlineKeyboardButton("💰 My Wallet", callback_data='my_wallet')],
-        [InlineKeyboardButton("📞 Support", callback_data='support')]
-    ]
-
-    await query.edit_message_text(
-        "Main Menu:",
-        reply_markup=InlineKeyboardMarkup(keyboard)
-    )
---- Main Function ---
-def main(): if not TOKEN: print("ERROR: BOT_TOKEN not found in environment variables!") return
-application = Application.builder().token(TOKEN).build()
-
-application.add_handler(CommandHandler("start", start))
-application.add_handler(CallbackQueryHandler(button_handler))
-
-print("Bot is running...")
-application.run_polling()
-if __name__ == "__main__":
-    main()
-    
----
-
-### 3. The Requirements (`requirements.txt`)
-You must include this so GitHub knows what to install.
-```text
-python-telegram-bot==20.8
